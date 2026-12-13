@@ -1,0 +1,1489 @@
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Vide-Grenier Perso — Objets à vendre autour de moi</title>
+    
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Police Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Masquer la barre de défilement horizontale sur les filtres tout en gardant le scroll tactile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Empêcher le rebond élastique excessif et améliorer le toucher */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Animation douce pour les bottom sheets / modales */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-emerald-200 selection:text-emerald-900 pb-24">
+
+    <!-- ==================== BANDEAU MODE VENDEUR (MASQUÉ PAR DÉFAUT) ==================== -->
+    <div id="seller-banner" class="hidden bg-slate-900 text-white px-4 py-2 text-xs flex items-center justify-between gap-2 border-b border-slate-800">
+        <div class="flex items-center gap-2 font-semibold text-emerald-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Mode Vendeur (Lecture/Écriture)</span>
+        </div>
+        <button onclick="lockSellerMode()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold flex items-center gap-1 transition active:scale-95">
+            <i data-lucide="lock" class="w-3 h-3"></i>
+            <span>Verrouiller / Quitter</span>
+        </button>
+    </div>
+
+    <!-- ==================== HEADER STICKY COMPACT ==================== -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
+            <!-- Ligne supérieure : Titre, Ville et Partage de la boutique -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div id="secret-shop-header" onclick="handleSecretTap()" class="flex items-center gap-2.5 min-w-0 cursor-pointer select-none">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    </div>
+                    <div class="truncate">
+                        <h1 id="shop-title-display" class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">
+                            Vide-Grenier Perso
+                        </h1>
+                        <p class="text-xs text-slate-500 flex items-center gap-1 truncate">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                            <span id="shop-city-display" class="truncate">Jemeppe-sur-Sambre & environs</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="shareCatalog()" aria-label="Partager le catalogue" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition flex items-center gap-1.5 text-xs font-semibold">
+                        <i data-lucide="share-2" class="w-4 h-4 text-emerald-600"></i>
+                        <span class="hidden sm:inline">Partager</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barre de recherche tactile -->
+            <div class="relative mb-2.5">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input 
+                    type="search" 
+                    id="search-input" 
+                    placeholder="Rechercher un objet, une marque..." 
+                    class="w-full pl-10 pr-9 py-2.5 bg-slate-100/90 border border-transparent focus:border-emerald-500 focus:bg-white rounded-xl text-sm text-slate-900 placeholder-slate-400 outline-none transition"
+                >
+                <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x-circle" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Filtres rapides horizontaux (scroll tactile) -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="category-filters">
+                <!-- Généré dynamiquement par JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== BARRE DE STATUT & COMPTEUR ==================== -->
+    <main class="max-w-3xl mx-auto px-4 pt-4">
+        <div class="flex items-center justify-between gap-2 mb-4">
+            <p class="text-xs sm:text-sm font-medium text-slate-500">
+                <span id="items-count" class="font-bold text-slate-800">0</span> objet(s) affiché(s)
+            </p>
+            
+            <!-- Toggle disponibilité rapide -->
+            <div class="inline-flex rounded-xl bg-slate-200/70 p-1 text-xs font-medium">
+                <button onclick="setAvailabilityFilter('all')" id="avail-all" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition">
+                    Tous
+                </button>
+                <button onclick="setAvailabilityFilter('Disponible')" id="avail-available" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                    Dispo uniquement
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== GRILLE DES ARTICLES ==================== -->
+        <div id="items-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            <!-- Cartes injectées par JavaScript -->
+        </div>
+
+        <!-- État vide si aucun résultat -->
+        <div id="empty-state" class="hidden text-center py-16 px-4">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="package-search" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800 mb-1">Aucun objet trouvé</h3>
+            <p class="text-sm text-slate-500 mb-4 max-w-xs mx-auto">Essayez de modifier vos filtres ou votre recherche pour voir les autres articles disponibles.</p>
+            <button onclick="resetAllFilters()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow-sm active:scale-95 transition">
+                Réinitialiser les filtres
+            </button>
+        </div>
+    </main>
+
+    <!-- ==================== BOUTON FLOTTANT MODE VENDEUR (MASQUÉ PAR DÉFAUT) ==================== -->
+    <div id="seller-fab-container" class="hidden fixed bottom-5 right-4 z-40">
+        <button onclick="openAdminModal()" class="flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xl border border-slate-700 active:scale-95 transition">
+            <i data-lucide="settings" class="w-4 h-4 text-emerald-400"></i>
+            <span>Gérer mes annonces</span>
+        </button>
+    </div>
+
+    <!-- ==================== PIED DE PAGE VISITEUR (STRICTEMENT LECTURE SEULE) ==================== -->
+    <footer class="max-w-3xl mx-auto px-4 mt-12 pt-6 border-t border-slate-200 text-center">
+        <p class="text-xs text-slate-500 mb-3">
+            Remise en main propre privilégiée • Paiement espèces ou virement instantané / Payconiq sur place.
+        </p>
+        <div class="flex items-center justify-center gap-3">
+            <button onclick="showInstallHelp()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-medium transition active:scale-95">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-600"></i>
+                Installer l'app
+            </button>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALE CODE PIN VENDEUR ==================== -->
+    <div id="pin-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closePinModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+        <div class="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-xs mx-auto bg-white rounded-3xl p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="key-round" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900 mb-1">Accès Vendeur</h3>
+            <p class="text-xs text-slate-500 mb-4">Entrez votre code PIN à 4 chiffres pour modifier le catalogue.</p>
+            
+            <form onsubmit="verifySellerPin(event)" class="space-y-3">
+                <input 
+                    type="password" 
+                    id="pin-input" 
+                    inputmode="numeric" 
+                    pattern="[0-9]{4}" 
+                    maxlength="4" 
+                    required 
+                    placeholder="••••"
+                    class="w-full text-center tracking-[0.6em] text-2xl font-extrabold py-3 px-4 rounded-2xl border border-slate-300 focus:border-emerald-500 outline-none bg-slate-50"
+                >
+                <p id="pin-error" class="hidden text-xs font-semibold text-rose-600">Code PIN incorrect</p>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="closePinModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                        Annuler
+                    </button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                        Déverrouiller
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE DÉTAIL ARTICLE (BOTTOM SHEET MOBILE) ==================== -->
+    <div id="item-modal" class="fixed inset-0 z-50 hidden">
+        <!-- Backdrop -->
+        <div onclick="closeItemModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+        
+        <!-- Contenu de la modale -->
+        <div class="fixed inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-lg max-h-[92vh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+            
+            <!-- Barre de préhension mobile & bouton fermer -->
+            <div class="relative flex items-center justify-center pt-3 pb-2 px-4 border-b border-slate-100 shrink-0">
+                <div class="w-10 h-1.5 rounded-full bg-slate-300 sm:hidden"></div>
+                <span class="hidden sm:inline text-xs font-semibold uppercase tracking-wider text-slate-400">Détail de l'article</span>
+                <button onclick="closeItemModal()" aria-label="Fermer" class="absolute right-3 top-2.5 p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Corps scrollable -->
+            <div class="overflow-y-auto flex-1 pb-6">
+                <!-- Image principale -->
+                <div class="relative bg-slate-100 aspect-4/3 w-full overflow-hidden">
+                    <img id="modal-img" src="" alt="" class="w-full h-full object-cover">
+                    <div id="modal-status-badge" class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-sm"></div>
+                    <button onclick="toggleImageZoom()" title="Agrandir l'image" class="absolute bottom-3 right-3 p-2.5 rounded-xl bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 transition">
+                        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Informations détaillées -->
+                <div class="p-5">
+                    <div class="flex items-start justify-between gap-3 mb-2">
+                        <div>
+                            <span id="modal-category" class="inline-block text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md mb-1.5"></span>
+                            <h2 id="modal-title" class="text-xl font-extrabold text-slate-900 leading-snug"></h2>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span id="modal-price" class="text-2xl font-extrabold text-emerald-600"></span>
+                        </div>
+                    </div>
+
+                    <!-- Badges caractéristiques -->
+                    <div class="flex flex-wrap gap-2 my-3">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                            État : <strong id="modal-condition"></strong>
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span id="modal-location"></span>
+                        </span>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mt-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Description</h3>
+                        <p id="modal-desc" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+                    </div>
+
+                    <!-- Raccourci édition visible uniquement en Mode Vendeur -->
+                    <div id="modal-seller-quick-edit" class="hidden mt-5 pt-4 border-t border-slate-100">
+                        <button onclick="editFromDetailModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            Modifier cette annonce (Mode Vendeur)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barre d'actions fixes en bas (optimisée pouce) -->
+            <div class="p-4 bg-white border-t border-slate-100 shrink-0 space-y-2.5">
+                <div id="modal-contact-actions" class="grid grid-cols-1 gap-2">
+                    <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                        Contacter sur WhatsApp
+                    </a>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <a id="modal-email-btn" href="#" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="mail" class="w-4 h-4 text-slate-600"></i>
+                        Envoyer un e-mail
+                    </a>
+                    <button onclick="shareCurrentItem()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="share" class="w-4 h-4 text-emerald-600"></i>
+                        Partager / Copier lien
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE PLEIN ÉCRAN IMAGE ZOOMÉE ==================== -->
+    <div id="zoom-modal" onclick="toggleImageZoom()" class="fixed inset-0 z-60 hidden bg-black/95 flex items-center justify-center p-4">
+        <button class="absolute top-4 right-4 p-3 rounded-full bg-white/10 text-white hover:bg-white/20">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <img id="zoom-img" src="" alt="Vue agrandie" class="max-w-full max-h-[90vh] object-contain rounded-lg">
+    </div>
+
+    <!-- ==================== PANNEAU D'ADMINISTRATION VENDEUR ==================== -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeAdminModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+        
+        <div class="fixed inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-2xl h-[92vh] sm:h-[85vh] bg-slate-50 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+            
+            <!-- En-tête Admin -->
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold leading-tight">Espace Vendeur</h2>
+                        <p class="text-xs text-slate-400">Gérez vos objets et vos coordonnées</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminModal()" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Onglets Admin -->
+            <div class="flex border-b border-slate-200 bg-white px-2 sm:px-4 overflow-x-auto no-scrollbar shrink-0">
+                <button onclick="switchAdminTab('list')" id="tab-btn-list" class="py-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-emerald-600 text-emerald-600 whitespace-nowrap transition">
+                    Mes objets (<span id="admin-count">0</span>)
+                </button>
+                <button onclick="switchAdminTab('add')" id="tab-btn-add" class="py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    + Ajouter
+                </button>
+                <button onclick="switchAdminTab('publish')" id="tab-btn-publish" class="py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    Publier / Figer
+                </button>
+                <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    Paramètres
+                </button>
+            </div>
+
+            <!-- Contenu Admin Scrollable -->
+            <div class="overflow-y-auto flex-1 p-4 sm:p-6">
+                
+                <!-- ONGLET 1 : LISTE RAPIDE DES OBJETS -->
+                <div id="admin-tab-list" class="space-y-3">
+                    <div id="admin-items-list" class="space-y-2.5">
+                        <!-- Injecté par JS -->
+                    </div>
+                </div>
+
+                <!-- ONGLET 2 : AJOUTER / MODIFIER UN OBJET -->
+                <div id="admin-tab-add" class="hidden">
+                    <form id="item-form" onsubmit="handleSaveItem(event)" class="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
+                        <input type="hidden" id="form-id">
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Titre de l'objet *</label>
+                            <input type="text" id="form-title" required placeholder="Ex: Perceuse visseuse Bosch 18V" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Prix (€) *</label>
+                                <input type="number" id="form-price" required min="0" step="0.5" placeholder="45" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Statut</label>
+                                <select id="form-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm bg-white">
+                                    <option value="Disponible">Disponible</option>
+                                    <option value="Réservé">Réservé</option>
+                                    <option value="Vendu">Vendu</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Catégorie</label>
+                                <select id="form-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm bg-white">
+                                    <option value="Électronique">Électronique</option>
+                                    <option value="Maison">Maison</option>
+                                    <option value="Jeux & Consoles">Jeux & Consoles</option>
+                                    <option value="Outillage">Outillage</option>
+                                    <option value="Divers">Divers</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">État</label>
+                                <select id="form-condition" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm bg-white">
+                                    <option value="Neuf">Neuf</option>
+                                    <option value="Très bon état" selected>Très bon état</option>
+                                    <option value="Bon état">Bon état</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Photo : Upload local avec compression automatique OU URL -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Photo de l'objet</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <label class="flex-1 cursor-pointer flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-700 text-xs font-semibold transition">
+                                    <i data-lucide="camera" class="w-4 h-4"></i>
+                                    <span>Prendre / Choisir une photo</span>
+                                    <input type="file" id="form-image-file" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                                </label>
+                            </div>
+                            <input type="url" id="form-image-url" placeholder="Ou coller le lien d'une image (https://...)" class="mt-2 w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-xs">
+                            <div id="image-preview-box" class="hidden mt-2 relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200">
+                                <img id="form-image-preview" src="" alt="Aperçu" class="w-full h-full object-cover">
+                                <button type="button" onclick="clearFormImage()" class="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white">
+                                    <i data-lucide="x" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Description détaillée *</label>
+                            <textarea id="form-desc" rows="3" required placeholder="Dimensions, accessoires inclus, raison de la vente..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm"></textarea>
+                        </div>
+
+                        <div class="flex gap-2 pt-2">
+                            <button type="submit" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+                                Enregistrer l'annonce
+                            </button>
+                            <button type="button" onclick="resetItemForm()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                                Annuler
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ONGLET 3 : PUBLIER / FIGER POUR LE PARTAGE -->
+                <div id="admin-tab-publish" class="hidden space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-2 leading-relaxed">
+                        <div class="flex items-center gap-2 font-bold text-amber-950 text-sm">
+                            <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                            <span>Comment fonctionne le partage en lecture seule ?</span>
+                        </div>
+                        <p>
+                            Les modifications effectuées ici sont sauvegardées uniquement dans la mémoire de <strong>votre téléphone</strong>. Si vous partagez simplement l'adresse actuelle, vos contacts ne verront que la version initiale du fichier.
+                        </p>
+                        <p>
+                            Pour figer votre catalogue à jour et l'héberger (sur Netlify Drop, GitHub Pages, Tiiny.host, etc.), téléchargez la version prête à partager ci-dessous : elle contient toutes vos annonces et photos intégrées, avec le Mode Vendeur verrouillé par défaut.
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+                        <h3 class="text-sm font-bold text-slate-900">Générer le fichier autonome à héberger</h3>
+                        <p class="text-xs text-slate-500">
+                            Inclut vos <strong id="publish-items-count">0</strong> annonce(s), vos coordonnées WhatsApp/E-mail et votre code PIN personnalisé.
+                        </p>
+                        <button onclick="downloadStandaloneHTML()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                            <i data-lucide="file-code-2" class="w-5 h-5"></i>
+                            Télécharger index.html prêt à partager
+                        </button>
+                    </div>
+
+                    <!-- Sauvegarde / Transfert JSON -->
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-3">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
+                            Sauvegarde brute (JSON)
+                        </h3>
+                        <p class="text-xs text-slate-500">
+                            Utile pour transférer vos brouillons d'un téléphone à un autre.
+                        </p>
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <button onclick="exportDataJSON()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Exporter JSON
+                            </button>
+                            <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                Importer JSON
+                                <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ONGLET 4 : PARAMÈTRES VENDEUR & CODE PIN -->
+                <div id="admin-tab-settings" class="hidden space-y-5">
+                    <form onsubmit="handleSaveSettings(event)" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i>
+                            Coordonnées de contact & Sécurité
+                        </h3>
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nom de votre vitrine</label>
+                            <input type="text" id="set-shop-title" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Ville / Quartier (remise en main propre)</label>
+                            <input type="text" id="set-city" placeholder="Ex: Jemeppe-sur-Sambre" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Numéro WhatsApp (sans +)</label>
+                                <input type="tel" id="set-whatsapp" placeholder="Ex: 32470123456" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                                <p class="text-[11px] text-slate-400 mt-1">Belgique : 324... / France : 336...</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Adresse E-mail de contact</label>
+                                <input type="email" id="set-email" placeholder="exemple@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Code PIN Mode Vendeur (4 chiffres)</label>
+                            <input type="text" id="set-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="1234" class="w-32 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tracking-widest text-center">
+                            <p class="text-[11px] text-slate-400 mt-1">Code par défaut : 1234. Modifiez-le avant de générer votre fichier final.</p>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+                            Sauvegarder mes informations
+                        </button>
+                    </form>
+
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                        <button onclick="resetDemoData()" class="text-xs text-rose-600 hover:underline font-semibold">
+                            Réinitialiser avec les articles intégrés d'origine
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE AIDE INSTALLATION PWA ==================== -->
+    <div id="install-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeInstallHelp()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+        <div class="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto bg-white rounded-3xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-emerald-600"></i>
+                    Ajouter sur l'écran d'accueil
+                </h3>
+                <button onclick="closeInstallHelp()" class="p-1.5 rounded-full bg-slate-100 text-slate-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                Cette application fonctionne comme une application mobile native. Ajoutez-la sur votre écran d'accueil pour y accéder en un geste :
+            </p>
+            <ul class="space-y-2.5 text-xs text-slate-700 mb-5">
+                <li class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl">
+                    <span class="font-bold text-emerald-600">iOS (Safari) :</span>
+                    <span>Appuyez sur le bouton <strong>Partager</strong> en bas de l'écran puis sur <strong>« Sur l'écran d'accueil »</strong>.</span>
+                </li>
+                <li class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl">
+                    <span class="font-bold text-emerald-600">Android (Chrome) :</span>
+                    <span>Appuyez sur le menu <strong>⋮</strong> en haut à droite puis sur <strong>« Ajouter à l'écran d'accueil »</strong>.</span>
+                </li>
+            </ul>
+            <button onclick="closeInstallHelp()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">
+                Compris
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-70 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-message">Action effectuée</span>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIQUE JAVASCRIPT ==================== -->
+    <script>
+        // --- 1. DONNÉES INITIALES & CONFIGURATION (FIGÉES LORS DE L'EXPORT) ---
+        const STORAGE_KEY_ITEMS = 'vide_grenier_items_v1';
+        const STORAGE_KEY_CONFIG = 'vide_grenier_config_v1';
+
+        /* __BAKED_CONFIG_START__ */
+        const DEFAULT_CONFIG = {
+            shopTitle: 'Vide-Grenier Perso',
+            city: 'Jemeppe-sur-Sambre & environs',
+            whatsapp: '32470000000',
+            email: 'vendeur@exemple.be',
+            sellerPin: '1234'
+        };
+        /* __BAKED_CONFIG_END__ */
+
+        const CATEGORIES = ['Tout', 'Électronique', 'Maison', 'Jeux & Consoles', 'Outillage', 'Divers'];
+
+        /* __BAKED_ITEMS_START__ */
+        const DEFAULT_ITEMS = [
+            {
+                id: 'obj-1',
+                title: 'Nintendo Switch OLED + Mario Kart 8',
+                price: 230,
+                condition: 'Très bon état',
+                category: 'Jeux & Consoles',
+                status: 'Disponible',
+                image: 'https://images.unsplash.com/photo-1578303512597-81e6cc155b3e?auto=format&fit=crop&w=800&q=80',
+                description: 'Console Nintendo Switch modèle OLED blanche complète dans sa boîte d\'origine avec dock, câbles HDMI/alimentation, manettes Joy-Con et le jeu physique Mario Kart 8 Deluxe. Écran protégé par un verre trempé depuis le premier jour.'
+            },
+            {
+                id: 'obj-2',
+                title: 'Machine à café expresso De\'Longhi Dedica',
+                price: 95,
+                condition: 'Très bon état',
+                category: 'Maison',
+                status: 'Disponible',
+                image: 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=800&q=80',
+                description: 'Machine expresso compacte en acier inoxydable (largeur 15 cm). Détartrée régulièrement, livrée avec porte-filtre 1 et 2 tasses, doseur/tasseur et buse vapeur pour cappuccino.'
+            },
+            {
+                id: 'obj-3',
+                title: 'Perceuse-visseuse sans fil Bosch 18V',
+                price: 65,
+                condition: 'Bon état',
+                category: 'Outillage',
+                status: 'Réservé',
+                image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=800&q=80',
+                description: 'Perceuse-visseuse Bosch UniversalDrill 18V vendue avec 2 batteries lithium-ion, chargeur rapide et coffret de transport. Fonctionne parfaitement.'
+            },
+            {
+                id: 'obj-4',
+                title: 'Casque Bluetooth Sony WH-1000XM4',
+                price: 140,
+                condition: 'Très bon état',
+                category: 'Électronique',
+                status: 'Disponible',
+                image: 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=800&q=80',
+                description: 'Casque sans fil à réduction de bruit active de référence. Coussinets impeccables, autonomie 30h, vendu avec sa housse rigide de transport, câble jack et adaptateur avion.'
+            },
+            {
+                id: 'obj-5',
+                title: 'Lampe de bureau articulée style industriel',
+                price: 25,
+                condition: 'Neuf',
+                category: 'Maison',
+                status: 'Disponible',
+                image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80',
+                description: 'Lampe en métal noir mat avec bras articulé et ampoule LED filament blanc chaud incluse. Jamais utilisée, encore dans son carton.'
+            },
+            {
+                id: 'obj-6',
+                title: 'Sac à dos randonnée 30L imperméable',
+                price: 20,
+                condition: 'Bon état',
+                category: 'Divers',
+                status: 'Vendu',
+                image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80',
+                description: 'Sac à dos léger avec dos aéré, sangle pectorale et housse de pluie intégrée. Idéal pour sorties à la journée.'
+            }
+        ];
+        /* __BAKED_ITEMS_END__ */
+
+        // --- 2. ÉTAT DE L'APPLICATION ---
+        let items = [];
+        let config = { ...DEFAULT_CONFIG };
+        let currentCategory = 'Tout';
+        let currentAvailability = 'all'; // 'all' ou 'Disponible'
+        let searchQuery = '';
+        let activeModalItem = null;
+        let uploadedBase64Image = '';
+
+        // État Mode Vendeur (toujours verrouillé au chargement)
+        let isSellerMode = false;
+        let secretTapCount = 0;
+        let secretTapTimer = null;
+
+        // --- 3. INITIALISATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            applyConfigToUI();
+            renderCategoryFilters();
+            renderItems();
+            setupSearchListener();
+            lucide.createIcons();
+            checkUrlDeepLink();
+            checkAdminQueryParam();
+            generateManifest();
+        });
+
+        function loadData() {
+            try {
+                const savedItems = localStorage.getItem(STORAGE_KEY_ITEMS);
+                items = savedItems ? JSON.parse(savedItems) : [...DEFAULT_ITEMS];
+                
+                const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
+                config = savedConfig ? { ...DEFAULT_CONFIG, ...JSON.parse(savedConfig) } : { ...DEFAULT_CONFIG };
+            } catch (e) {
+                console.error('Erreur chargement localStorage:', e);
+                items = [...DEFAULT_ITEMS];
+            }
+        }
+
+        function saveData() {
+            if (!isSellerMode) return;
+            try {
+                localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
+                localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+            } catch (e) {
+                showToast('Attention : stockage local plein (essayez une image plus légère)');
+            }
+        }
+
+        function applyConfigToUI() {
+            document.getElementById('shop-title-display').textContent = config.shopTitle;
+            document.getElementById('shop-city-display').textContent = config.city;
+            document.title = `${config.shopTitle} — Objets à vendre`;
+
+            // Remplir les champs du formulaire paramètres
+            document.getElementById('set-shop-title').value = config.shopTitle;
+            document.getElementById('set-city').value = config.city;
+            document.getElementById('set-whatsapp').value = config.whatsapp;
+            document.getElementById('set-email').value = config.email;
+            document.getElementById('set-pin').value = config.sellerPin || '1234';
+        }
+
+        // --- GESTION DU MODE VENDEUR (VERROUILLÉ PAR DÉFAUT) ---
+        function handleSecretTap() {
+            if (isSellerMode) return;
+            secretTapCount++;
+            clearTimeout(secretTapTimer);
+            secretTapTimer = setTimeout(() => {
+                secretTapCount = 0;
+            }, 1500);
+
+            if (secretTapCount >= 5) {
+                secretTapCount = 0;
+                openPinModal();
+            }
+        }
+
+        function checkAdminQueryParam() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('admin') === '1') {
+                openPinModal();
+            }
+        }
+
+        function openPinModal() {
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-error').classList.add('hidden');
+            document.getElementById('pin-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('pin-input').focus(), 100);
+        }
+
+        function closePinModal() {
+            document.getElementById('pin-modal').classList.add('hidden');
+        }
+
+        function verifySellerPin(event) {
+            event.preventDefault();
+            const entered = document.getElementById('pin-input').value.trim();
+            const expected = String(config.sellerPin || '1234');
+
+            if (entered === expected) {
+                closePinModal();
+                unlockSellerMode();
+            } else {
+                document.getElementById('pin-error').classList.remove('hidden');
+                document.getElementById('pin-input').value = '';
+                document.getElementById('pin-input').focus();
+            }
+        }
+
+        function unlockSellerMode() {
+            isSellerMode = true;
+            document.getElementById('seller-banner').classList.remove('hidden');
+            document.getElementById('seller-fab-container').classList.remove('hidden');
+            renderItems();
+            showToast('Mode Vendeur déverrouillé');
+        }
+
+        function lockSellerMode() {
+            isSellerMode = false;
+            document.getElementById('seller-banner').classList.add('hidden');
+            document.getElementById('seller-fab-container').classList.add('hidden');
+            document.getElementById('admin-modal').classList.add('hidden');
+            document.getElementById('modal-seller-quick-edit').classList.add('hidden');
+            
+            // Nettoyer ?admin=1 de l'URL si présent
+            if (window.location.search.includes('admin=1')) {
+                history.replaceState(null, '', window.location.pathname + window.location.hash);
+            }
+            renderItems();
+            showToast('Catalogue repassé en lecture seule');
+        }
+
+        // --- 4. FILTRAGE & AFFICHAGE DU CATALOGUE ---
+        function renderCategoryFilters() {
+            const container = document.getElementById('category-filters');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = cat === currentCategory;
+                const activeClasses = 'bg-slate-900 text-white shadow-xs';
+                const inactiveClasses = 'bg-slate-100 text-slate-600 hover:bg-slate-200/80';
+                return `
+                    <button 
+                        onclick="selectCategory('${cat}')" 
+                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition active:scale-95 ${isActive ? activeClasses : inactiveClasses}">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            currentCategory = cat;
+            renderCategoryFilters();
+            renderItems();
+        }
+
+        function setAvailabilityFilter(mode) {
+            currentAvailability = mode;
+            const btnAll = document.getElementById('avail-all');
+            const btnAvail = document.getElementById('avail-available');
+
+            if (mode === 'all') {
+                btnAll.className = 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition';
+                btnAvail.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnAvail.className = 'px-2.5 py-1 rounded-lg bg-white text-emerald-700 font-bold shadow-sm transition';
+                btnAll.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+            renderItems();
+        }
+
+        function setupSearchListener() {
+            const input = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search-btn');
+
+            input.addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                clearBtn.classList.toggle('hidden', searchQuery.length === 0);
+                renderItems();
+            });
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            searchQuery = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderItems();
+        }
+
+        function resetAllFilters() {
+            currentCategory = 'Tout';
+            currentAvailability = 'all';
+            clearSearch();
+            renderCategoryFilters();
+            setAvailabilityFilter('all');
+        }
+
+        function getStatusBadgeStyle(status) {
+            switch (status) {
+                case 'Disponible':
+                    return 'bg-emerald-500 text-white';
+                case 'Réservé':
+                    return 'bg-amber-500 text-white';
+                case 'Vendu':
+                    return 'bg-slate-700 text-slate-100';
+                default:
+                    return 'bg-slate-500 text-white';
+            }
+        }
+
+        function renderItems() {
+            const grid = document.getElementById('items-grid');
+            const emptyState = document.getElementById('empty-state');
+            const countEl = document.getElementById('items-count');
+
+            const filtered = items.filter(item => {
+                const matchCat = currentCategory === 'Tout' || item.category === currentCategory;
+                const matchAvail = currentAvailability === 'all' || item.status === 'Disponible';
+                const matchSearch = !searchQuery || 
+                    item.title.toLowerCase().includes(searchQuery) || 
+                    item.description.toLowerCase().includes(searchQuery) ||
+                    item.category.toLowerCase().includes(searchQuery);
+                return matchCat && matchAvail && matchSearch;
+            });
+
+            countEl.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(item => {
+                const isSold = item.status === 'Vendu';
+                const badgeClass = getStatusBadgeStyle(item.status);
+                const fallbackImg = `https://placehold.co/600x450/e2e8f0/475569?text=${encodeURIComponent(item.title)}`;
+
+                return `
+                    <article 
+                        onclick="openItemModal('${item.id}')" 
+                        class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-md active:scale-[0.98] transition cursor-pointer flex flex-col ${isSold ? 'opacity-75' : ''}">
+                        
+                        <div class="relative aspect-4/3 bg-slate-100 overflow-hidden">
+                            <img 
+                                src="${item.image || fallbackImg}" 
+                                alt="${escapeHtml(item.title)}" 
+                                onerror="this.src='${fallbackImg}'"
+                                loading="lazy"
+                                class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${isSold ? 'grayscale' : ''}">
+                            
+                            <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs ${badgeClass}">
+                                ${item.status}
+                            </span>
+
+                            ${isSellerMode ? `
+                                <button onclick="event.stopPropagation(); editItemAndOpenAdmin('${item.id}')" title="Modifier" class="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/85 text-white hover:bg-slate-900 shadow-xs">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                </button>
+                            ` : ''}
+
+                            <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-xl bg-white/95 backdrop-blur-xs text-slate-900 font-extrabold text-sm shadow-xs">
+                                ${formatPrice(item.price)}
+                            </span>
+                        </div>
+
+                        <div class="p-3 flex-1 flex flex-col justify-between">
+                            <div>
+                                <p class="text-[11px] font-semibold text-emerald-600 mb-0.5 truncate">${escapeHtml(item.category)}</p>
+                                <h2 class="text-sm font-bold text-slate-900 line-clamp-2 leading-snug mb-1.5">
+                                    ${escapeHtml(item.title)}
+                                </h2>
+                            </div>
+                            <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
+                                <span>${escapeHtml(item.condition)}</span>
+                                <span class="text-emerald-600 font-semibold flex items-center gap-0.5">
+                                    Voir <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // --- 5. MODALE DÉTAIL & CONTACT DIRECT ---
+        function openItemModal(itemId) {
+            const item = items.find(i => i.id === itemId);
+            if (!item) return;
+
+            activeModalItem = item;
+            const fallbackImg = `https://placehold.co/800x600/e2e8f0/475569?text=${encodeURIComponent(item.title)}`;
+
+            document.getElementById('modal-img').src = item.image || fallbackImg;
+            document.getElementById('modal-img').onerror = function() { this.src = fallbackImg; };
+            document.getElementById('zoom-img').src = item.image || fallbackImg;
+
+            const badge = document.getElementById('modal-status-badge');
+            badge.textContent = item.status;
+            badge.className = `absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-sm ${getStatusBadgeStyle(item.status)}`;
+
+            document.getElementById('modal-category').textContent = item.category;
+            document.getElementById('modal-title').textContent = item.title;
+            document.getElementById('modal-price').textContent = formatPrice(item.price);
+            document.getElementById('modal-condition').textContent = item.condition;
+            document.getElementById('modal-location').textContent = config.city;
+            document.getElementById('modal-desc').textContent = item.description;
+
+            // Préparation des liens de contact pré-remplis
+            const itemUrl = getItemShareUrl(item.id);
+            const messageText = `Bonjour ! Je suis intéressé(e) par votre annonce "${item.title}" à ${formatPrice(item.price)} (${itemUrl}). Est-il toujours disponible ?`;
+            
+            const cleanPhone = (config.whatsapp || '').replace(/\D/g, '');
+            const emailBtn = document.getElementById('modal-email-btn');
+            const subject = `Intéressé(e) par : ${item.title} (${formatPrice(item.price)})`;
+            emailBtn.href = `mailto:${config.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(messageText)}`;
+
+            // Afficher le bouton d'édition rapide uniquement en Mode Vendeur
+            document.getElementById('modal-seller-quick-edit').classList.toggle('hidden', !isSellerMode);
+
+            // Afficher ou griser le contact si vendu
+            const contactBox = document.getElementById('modal-contact-actions');
+            if (item.status === 'Vendu') {
+                contactBox.innerHTML = `
+                    <div class="w-full py-3 px-4 rounded-xl bg-slate-200 text-slate-600 font-bold text-sm text-center">
+                        Cet objet a déjà été vendu
+                    </div>
+                `;
+            } else {
+                contactBox.innerHTML = `
+                    <a id="modal-whatsapp-btn" href="https://wa.me/${cleanPhone}?text=${encodeURIComponent(messageText)}" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                        Contacter sur WhatsApp
+                    </a>
+                `;
+            }
+
+            // Mettre à jour l'URL sans recharger (deep-link)
+            history.replaceState(null, '', `#item=${item.id}`);
+
+            document.getElementById('item-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeItemModal() {
+            document.getElementById('item-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+            activeModalItem = null;
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+
+        function editFromDetailModal() {
+            if (!isSellerMode || !activeModalItem) return;
+            const idToEdit = activeModalItem.id;
+            closeItemModal();
+            editItemAndOpenAdmin(idToEdit);
+        }
+
+        function editItemAndOpenAdmin(id) {
+            if (!isSellerMode) return;
+            openAdminModal();
+            editItem(id);
+        }
+
+        function toggleImageZoom() {
+            const zoomModal = document.getElementById('zoom-modal');
+            zoomModal.classList.toggle('hidden');
+        }
+
+        function checkUrlDeepLink() {
+            const hash = window.location.hash;
+            if (hash && hash.startsWith('#item=')) {
+                const id = hash.replace('#item=', '');
+                setTimeout(() => openItemModal(id), 100);
+            }
+        }
+
+        // --- 6. PARTAGE NATIF (WEB SHARE API) & PRESSE-PAPIER ---
+        function getCleanBaseUrl() {
+            // S'assurer que le lien partagé ne contient jamais ?admin=1
+            return window.location.origin + window.location.pathname;
+        }
+
+        function getItemShareUrl(itemId) {
+            return `${getCleanBaseUrl()}#item=${itemId}`;
+        }
+
+        async function shareCatalog() {
+            const url = getCleanBaseUrl();
+            const shareData = {
+                title: config.shopTitle,
+                text: `Découvre les objets que je vends autour de ${config.city} :`,
+                url: url
+            };
+            await triggerShare(shareData, url);
+        }
+
+        async function shareCurrentItem() {
+            if (!activeModalItem) return;
+            const url = getItemShareUrl(activeModalItem.id);
+            const shareData = {
+                title: `${activeModalItem.title} — ${formatPrice(activeModalItem.price)}`,
+                text: `Regarde cet objet à vendre (${activeModalItem.condition}) : ${activeModalItem.title} à ${formatPrice(activeModalItem.price)}`,
+                url: url
+            };
+            await triggerShare(shareData, url);
+        }
+
+        async function triggerShare(shareData, fallbackUrl) {
+            if (navigator.share) {
+                try {
+                    await navigator.share(shareData);
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            }
+            // Fallback : copie dans le presse-papier
+            copyToClipboard(fallbackUrl);
+            showToast('Lien copié dans le presse-papier !');
+        }
+
+        function copyToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {
+                console.error('Erreur copie:', e);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // --- 7. GESTION VENDEUR (ADMINISTRATION) ---
+        function openAdminModal() {
+            if (!isSellerMode) return;
+            document.getElementById('admin-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            switchAdminTab('list');
+            renderAdminItemsList();
+        }
+
+        function closeAdminModal() {
+            document.getElementById('admin-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+            renderItems();
+        }
+
+        function switchAdminTab(tab) {
+            ['list', 'add', 'publish', 'settings'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tab) {
+                    btn.className = 'py-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-emerald-600 text-emerald-600 whitespace-nowrap transition';
+                } else {
+                    btn.className = 'py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition';
+                }
+            });
+            if (tab === 'list') renderAdminItemsList();
+            if (tab === 'publish') {
+                document.getElementById('publish-items-count').textContent = items.length;
+            }
+        }
+
+        function renderAdminItemsList() {
+            const container = document.getElementById('admin-items-list');
+            document.getElementById('admin-count').textContent = items.length;
+
+            if (items.length === 0) {
+                container.innerHTML = `<p class="text-center text-sm text-slate-500 py-8">Aucun objet dans votre catalogue.</p>`;
+                return;
+            }
+
+            container.innerHTML = items.map(item => `
+                <div class="bg-white p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${item.image || 'https://placehold.co/100x100/e2e8f0/475569?text=Objet'}" alt="" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-slate-100">
+                        <div class="min-w-0">
+                            <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.title)}</h4>
+                            <p class="text-xs font-semibold text-emerald-600">${formatPrice(item.price)} • <span class="text-slate-400 font-normal">${item.category}</span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <!-- Sélecteur rapide de statut -->
+                        <select onchange="quickUpdateStatus('${item.id}', this.value)" aria-label="Changer le statut" class="text-xs font-semibold px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 outline-none">
+                            <option value="Disponible" ${item.status === 'Disponible' ? 'selected' : ''}>Dispo</option>
+                            <option value="Réservé" ${item.status === 'Réservé' ? 'selected' : ''}>Réservé</option>
+                            <option value="Vendu" ${item.status === 'Vendu' ? 'selected' : ''}>Vendu</option>
+                        </select>
+
+                        <button onclick="editItem('${item.id}')" title="Modifier" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteItem('${item.id}')" title="Supprimer" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function quickUpdateStatus(id, newStatus) {
+            const idx = items.findIndex(i => i.id === id);
+            if (idx !== -1) {
+                items[idx].status = newStatus;
+                saveData();
+                renderItems();
+                showToast(`Statut mis à jour : ${newStatus}`);
+            }
+        }
+
+        function editItem(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('form-id').value = item.id;
+            document.getElementById('form-title').value = item.title;
+            document.getElementById('form-price').value = item.price;
+            document.getElementById('form-status').value = item.status;
+            document.getElementById('form-category').value = item.category;
+            document.getElementById('form-condition').value = item.condition;
+            document.getElementById('form-desc').value = item.description;
+
+            if (item.image && item.image.startsWith('data:image')) {
+                uploadedBase64Image = item.image;
+                document.getElementById('form-image-url').value = '';
+                showFormImagePreview(item.image);
+            } else {
+                uploadedBase64Image = '';
+                document.getElementById('form-image-url').value = item.image || '';
+                if (item.image) showFormImagePreview(item.image);
+            }
+
+            switchAdminTab('add');
+        }
+
+        function deleteItem(id) {
+            items = items.filter(i => i.id !== id);
+            saveData();
+            renderAdminItemsList();
+            renderItems();
+            showToast('Annonce supprimée');
+        }
+
+        // Compression et conversion d'image locale en Base64 (pour économiser le localStorage et charger vite sur mobile)
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 800;
+                    const scale = Math.min(1, MAX_WIDTH / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    uploadedBase64Image = canvas.toDataURL('image/jpeg', 0.75);
+                    document.getElementById('form-image-url').value = '';
+                    showFormImagePreview(uploadedBase64Image);
+                    showToast('Photo optimisée pour mobile');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function showFormImagePreview(src) {
+            const box = document.getElementById('image-preview-box');
+            document.getElementById('form-image-preview').src = src;
+            box.classList.remove('hidden');
+        }
+
+        function clearFormImage() {
+            uploadedBase64Image = '';
+            document.getElementById('form-image-file').value = '';
+            document.getElementById('form-image-url').value = '';
+            document.getElementById('image-preview-box').classList.add('hidden');
+        }
+
+        function handleSaveItem(event) {
+            event.preventDefault();
+            const id = document.getElementById('form-id').value;
+            const title = document.getElementById('form-title').value.trim();
+            const price = parseFloat(document.getElementById('form-price').value);
+            const status = document.getElementById('form-status').value;
+            const category = document.getElementById('form-category').value;
+            const condition = document.getElementById('form-condition').value;
+            const desc = document.getElementById('form-desc').value.trim();
+            const urlInput = document.getElementById('form-image-url').value.trim();
+
+            const finalImage = uploadedBase64Image || urlInput || `https://placehold.co/800x600/e2e8f0/475569?text=${encodeURIComponent(title)}`;
+
+            if (id) {
+                const idx = items.findIndex(i => i.id === id);
+                if (idx !== -1) {
+                    items[idx] = { id, title, price, status, category, condition, description: desc, image: finalImage };
+                }
+                showToast('Annonce mise à jour !');
+            } else {
+                const newItem = {
+                    id: 'obj-' + Date.now(),
+                    title,
+                    price,
+                    status,
+                    category,
+                    condition,
+                    description: desc,
+                    image: finalImage
+                };
+                items.unshift(newItem);
+                showToast('Nouvel objet ajouté !');
+            }
+
+            saveData();
+            resetItemForm();
+            switchAdminTab('list');
+            renderItems();
+        }
+
+        function resetItemForm() {
+            document.getElementById('item-form').reset();
+            document.getElementById('form-id').value = '';
+            clearFormImage();
+            switchAdminTab('list');
+        }
+
+        function handleSaveSettings(event) {
+            event.preventDefault();
+            if (!isSellerMode) return;
+            const newPin = document.getElementById('set-pin').value.trim();
+            if (!/^\d{4}$/.test(newPin)) {
+                showToast('Le code PIN doit contenir exactement 4 chiffres');
+                return;
+            }
+
+            config.shopTitle = document.getElementById('set-shop-title').value.trim() || DEFAULT_CONFIG.shopTitle;
+            config.city = document.getElementById('set-city').value.trim() || DEFAULT_CONFIG.city;
+            config.whatsapp = document.getElementById('set-whatsapp').value.trim();
+            config.email = document.getElementById('set-email').value.trim();
+            config.sellerPin = newPin;
+
+            saveData();
+            applyConfigToUI();
+            showToast('Paramètres enregistrés !');
+        }
+
+        // --- 8. EXPORT HTML AUTONOME FIGÉ & JSON ---
+        function downloadStandaloneHTML() {
+            if (!isSellerMode) return;
+            try {
+                // Récupérer le code source complet de la page actuelle
+                let htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+                // Nettoyer l'état DOM dynamique éventuel (modales ouvertes, bandeau vendeur visible, grille déjà rendue)
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlSource, 'text/html');
+
+                doc.getElementById('seller-banner')?.classList.add('hidden');
+                doc.getElementById('seller-fab-container')?.classList.add('hidden');
+                doc.getElementById('admin-modal')?.classList.add('hidden');
+                doc.getElementById('item-modal')?.classList.add('hidden');
+                doc.getElementById('pin-modal')?.classList.add('hidden');
+                doc.getElementById('zoom-modal')?.classList.add('hidden');
+                doc.body.style.overflow = '';
+
+                const gridEl = doc.getElementById('items-grid');
+                if (gridEl) gridEl.innerHTML = '';
+
+                let cleanHtml = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+
+                // Injecter la configuration et les articles actuels dans les blocs figés
+                const bakedConfigBlock = `/* __BAKED_CONFIG_START__ */\n        const DEFAULT_CONFIG = ${JSON.stringify(config, null, 12)};\n        /* __BAKED_CONFIG_END__ */`;
+                const bakedItemsBlock = `/* __BAKED_ITEMS_START__ */\n        const DEFAULT_ITEMS = ${JSON.stringify(items, null, 12)};\n        /* __BAKED_ITEMS_END__ */`;
+
+                cleanHtml = cleanHtml.replace(
+                    /\/\* __BAKED_CONFIG_START__ \*\/[\s\S]*?\/\* __BAKED_CONFIG_END__ \*\//,
+                    () => bakedConfigBlock
+                );
+                cleanHtml = cleanHtml.replace(
+                    /\/\* __BAKED_ITEMS_START__ \*\/[\s\S]*?\/\* __BAKED_ITEMS_END__ \*\//,
+                    () => bakedItemsBlock
+                );
+
+                const blob = new Blob([cleanHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'index.html';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Fichier index.html prêt à partager téléchargé !');
+            } catch (err) {
+                console.error('Erreur génération HTML:', err);
+                showToast('Erreur lors de la génération du fichier');
+            }
+        }
+
+        function exportDataJSON() {
+            const payload = { config, items, exportedAt: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vide-grenier-${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Fichier JSON téléchargé');
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.items)) {
+                        items = data.items;
+                        if (data.config) config = { ...DEFAULT_CONFIG, ...data.config };
+                        saveData();
+                        applyConfigToUI();
+                        renderAdminItemsList();
+                        renderItems();
+                        showToast('Catalogue importé avec succès !');
+                    }
+                } catch (err) {
+                    showToast('Fichier JSON invalide');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetDemoData() {
+            items = [...DEFAULT_ITEMS];
+            config = { ...DEFAULT_CONFIG };
+            saveData();
+            applyConfigToUI();
+            renderAdminItemsList();
+            renderItems();
+            showToast('Données d\'exemple restaurées');
+        }
+
+        // Génération dynamique du manifest PWA pour installation mobile
+        function generateManifest() {
+            const manifest = {
+                name: config.shopTitle,
+                short_name: 'Vide-Grenier',
+                start_url: '.',
+                display: 'standalone',
+                background_color: '#f8fafc',
+                theme_color: '#16a34a',
+                icons: [{
+                    src: 'https://placehold.co/192x192/16a34a/ffffff?text=VG',
+                    sizes: '192x192',
+                    type: 'image/png'
+                }]
+            };
+            const stringManifest = JSON.stringify(manifest);
+            const blob = new Blob([stringManifest], { type: 'application/json' });
+            const manifestURL = URL.createObjectURL(blob);
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = manifestURL;
+            document.head.appendChild(link);
+        }
+
+        // --- 9. UTILITAIRES ---
+        function formatPrice(price) {
+            return Number.isInteger(price) ? `${price} €` : `${price.toFixed(2).replace('.', ',')} €`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2600);
+        }
+
+        function showInstallHelp() {
+            document.getElementById('install-modal').classList.remove('hidden');
+        }
+
+        function closeInstallHelp() {
+            document.getElementById('install-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
+```
